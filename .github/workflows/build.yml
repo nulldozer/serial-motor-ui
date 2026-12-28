@@ -1,0 +1,69 @@
+name: build
+
+# Every push to main publishes a release with a Windows and a macOS build.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      # windowsgui: no console window.
+      - run: go build -ldflags "-H windowsgui" -o SerialMotorUI.exe .
+      - name: List required DLLs
+        run: objdump -p SerialMotorUI.exe | Select-String "DLL Name"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: SerialMotorUI.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    env:
+      CGO_ENABLED: "1"
+      GOARCH: amd64 # libui has no arm64 build; Apple silicon uses Rosetta
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: |
+          app="Serial Motor UI.app"
+          mkdir -p "$app/Contents/MacOS"
+          cp Info.plist "$app/Contents/"
+          go build -o "$app/Contents/MacOS/SerialMotorUI" .
+          codesign --force --sign - "$app"
+          ditto -c -k --keepParent "$app" SerialMotorUI-macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: SerialMotorUI-macos.zip
+          if-no-files-found: error
+
+  release:
+    needs: [windows, macos]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: |
+          gh release create "build-$GITHUB_RUN_NUMBER" SerialMotorUI.exe SerialMotorUI-macos.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Build $GITHUB_RUN_NUMBER" --notes "Built from $GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
