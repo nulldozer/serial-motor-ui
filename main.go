@@ -80,11 +80,16 @@ func (a *app) build() {
 
 func (a *app) connectionGrid(selectedPort string) ui.Control {
 	a.port = ui.NewCombobox()
+	selected := 0
 	for i, port := range a.ports {
 		a.port.Append(port)
-		if i == 0 || port == selectedPort {
-			a.port.SetSelected(i)
+		if port == selectedPort {
+			selected = i
 		}
+	}
+	// Select last: on macOS, appending clears the selection.
+	if len(a.ports) > 0 {
+		a.port.SetSelected(selected)
 	}
 	a.baud = ui.NewCombobox()
 	for _, baud := range baudRates {

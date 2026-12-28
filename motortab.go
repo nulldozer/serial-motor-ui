@@ -41,9 +41,9 @@ func newMotorTab(send func(string) error) (*motorTab, ui.Control) {
 	grid := ui.NewGrid()
 	grid.SetPadded(true)
 	grid.Append(t.mode, 0, 0, 1, 1, false, ui.AlignFill, false, ui.AlignFill)
-	grid.Append(t.amount, 1, 0, 1, 1, true, ui.AlignFill, false, ui.AlignFill)
+	grid.Append(t.amount, 1, 0, 1, 1, true, ui.AlignFill, false, ui.AlignCenter)
 	grid.Append(ui.NewLabel("Rate"), 0, 1, 1, 1, false, ui.AlignFill, false, ui.AlignFill)
-	grid.Append(t.rate, 1, 1, 1, 1, true, ui.AlignFill, false, ui.AlignFill)
+	grid.Append(t.rate, 1, 1, 1, 1, true, ui.AlignFill, false, ui.AlignCenter)
 	grid.Append(t.unit, 2, 1, 1, 1, false, ui.AlignFill, false, ui.AlignFill)
 
 	box := ui.NewVerticalBox()

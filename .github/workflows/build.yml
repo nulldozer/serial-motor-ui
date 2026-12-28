@@ -11,16 +11,25 @@ jobs:
     runs-on: windows-latest
     env:
       CGO_ENABLED: "1"
+    defaults:
+      run:
+        shell: msys2 {0}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # libui needs the older msvcrt runtime; the runner's own GCC uses UCRT.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc
+          path-type: inherit
       - run: go test ./...
       # windowsgui: no console window.
       - run: go build -ldflags "-H windowsgui" -o SerialMotorUI.exe .
       - name: List required DLLs
-        run: objdump -p SerialMotorUI.exe | Select-String "DLL Name"
+        run: objdump -p SerialMotorUI.exe | grep "DLL Name"
       - uses: actions/upload-artifact@v7
         with:
           name: windows
